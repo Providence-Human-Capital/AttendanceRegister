@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Attendance Register</title>
+<style>
+:root{--blue:#0B4DA2;--deep:#08305F;--pale:#EAF2FC;--line:#C3D6EE;--edge:#6F8FB5;--mute:#48607C;--err:#A3142A}
+*{box-sizing:border-box}
+body{margin:0;background:#FFF;color:var(--deep);font:16px/1.45 system-ui,Roboto,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #58A0F5;outline-offset:2px}
+[hidden]{display:none!important}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--blue);color:#FFF;padding:16px 16px 8px}
+header h1{margin:0;font-size:22px;font-weight:700}
+nav{background:var(--blue);position:sticky;top:0;z-index:2}
+nav .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:0 8px}
+nav button{min-height:52px;border:0;border-bottom:4px solid transparent;background:none;color:#FFF;font-weight:600}
+nav button[aria-current=page]{border-color:#FFF}
+nav :focus-visible{outline-color:#FFF;outline-offset:-5px}
+main{padding:20px 16px 40px}
+h2{margin:0 0 12px;font-size:22px}
+label{display:block;font-weight:600;font-size:15px;margin-bottom:12px}
+label input,label select{display:block;width:100%;margin-top:4px;font-weight:400}
+input,select{min-width:0;min-height:48px;padding:10px;border:1px solid var(--edge);border-radius:8px;background:#FFF;font-size:16px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.btn{min-height:48px;padding:8px 16px;border:1px solid var(--blue);border-radius:8px;background:#FFF;color:var(--blue);font-weight:600}
+.main{background:var(--blue);color:#FFF}
+.danger{color:var(--err);border-color:var(--err)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.note{color:var(--mute);margin:0 0 12px}
+.msg{font-weight:600;margin:0 0 12px}.msg:empty{display:none}
+.bad{color:var(--err)}
+.list{list-style:none;margin:0;padding:0}
+.list b{display:block;overflow-wrap:anywhere}
+.list small{display:block;font-size:15px;color:var(--mute);overflow-wrap:anywhere}
+.emp{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.emp>div{min-width:0}
+.total{display:flex;gap:24px;background:var(--pale);border-radius:10px;padding:12px 16px;margin-bottom:8px}
+.total b{font-size:28px;line-height:1.1;display:block;font-variant-numeric:tabular-nums}
+.row{display:flex;align-items:stretch;gap:8px;padding:6px 0;border-bottom:1px solid var(--line)}
+.tap{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:64px;padding:8px 10px;border:0;border-radius:8px;background:none;text-align:left}
+.tap>span:first-child{min-width:0}
+.tap[aria-pressed=true]{background:var(--pale)}
+.st{flex:none;min-width:84px;padding:6px 8px;border:1px solid var(--edge);border-radius:8px;text-align:center;font-weight:600;font-size:15px;color:var(--mute);background:#FFF}
+.tap[aria-pressed=true] .st{background:var(--blue);border-color:var(--blue);color:#FFF}
+.row .btn{flex:none;padding:8px 10px}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:14px;color:var(--mute);font-weight:600}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+td{overflow-wrap:anywhere}td.n,td.s{font-weight:600}td.t{white-space:nowrap;font-variant-numeric:tabular-nums}
+td.s.p{color:var(--blue)}
+.sug{display:flex;flex-wrap:wrap;gap:8px;margin:-4px 0 12px}.sug:empty{display:none}
+.sug button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:var(--pale)}
+dialog{width:min(440px,calc(100vw - 24px));max-height:calc(100vh - 24px);overflow:auto;border:0;border-radius:14px;padding:18px;color:var(--deep)}
+dialog::backdrop{background:rgba(8,48,95,.6)}
+dialog ul{margin:0 0 12px;padding-left:20px;overflow-wrap:anywhere}
+dialog .bar{margin:0}
+@media(max-width:640px){
+ thead{display:block;position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ table,tbody{display:block}
+ tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 10px;padding:12px 0;border-bottom:1px solid var(--line)}
+ td{display:block;padding:0;border:0}
+ td.n{grid-column:1/3;font-size:17px}td.s{grid-column:3;grid-row:1;text-align:right}
+ td.f{grid-column:1/4;color:var(--mute)}
+ td.t:empty{display:none}
+ td[data-l]:not(:empty)::before{content:attr(data-l) " ";font-size:14px;color:var(--mute)}
+}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Attendance Register</h1><div id="today"></div></div></header>
+<nav aria-label="Sections"><div class="wrap">
+ <button type="button" data-tab="emp">Employees</button>
+ <button type="button" data-tab="att">Attendance</button>
+ <button type="button" data-tab="rep">Report</button>
+</div></nav>
+<main class="wrap">
+ <p id="store" class="msg bad" role="alert" hidden>This page can't save records here. Open it in the Android app or in a normal browser window before using it for real.</p>
+
+ <section id="t-emp" hidden>
+  <h2>Employees</h2>
+  <div class="bar">
+   <button class="btn main" type="button" id="newEmp">Add employee</button>
+   <button class="btn" type="button" id="upl">Upload list</button>
+   <button class="btn" type="button" id="expEmp">Export list</button>
+  </div>
+  <p class="note">To upload, use an Excel (.xlsx) or CSV file with the headings Full name, ID number and Department.</p>
+  <input type="file" id="file" accept=".xlsx,.csv,.txt" hidden aria-label="Employee list file">
+  <p id="eMsg" class="msg" role="status"></p>
+  <label id="eqL">Search<input id="eq" type="search" autocomplete="off" placeholder="Name, ID number or department"></label>
+  <p class="note" id="eCount" role="status"></p>
+  <ul class="list" id="emps"></ul>
+ </section>
+
+ <section id="t-att" hidden>
+  <h2>Attendance</h2>
+  <div id="none" hidden>
+   <p class="note">There are no employees yet. Add them first, then mark who is present here.</p>
+   <button class="btn main" type="button" id="goEmp">Go to Employees</button>
+  </div>
+  <div id="sheet">
+   <p class="note">Tap a name to mark the person present. Anyone you don't tap is absent.</p>
+   <div class="two">
+    <label>Date<input type="date" id="day"></label>
+    <label>Department<select id="aDept"></select></label>
+   </div>
+   <label>Search<input id="aq" type="search" autocomplete="off" placeholder="Name or ID number"></label>
+   <div class="total" role="status"><div><b id="nP">0</b>Present</div><div><b id="nA">0</b>Absent</div></div>
+   <p id="aMsg" class="note" role="status" style="margin:0"></p>
+   <ul class="list" id="rows"></ul>
+   <button class="btn danger" type="button" id="clr" style="margin-top:16px">Clear this day</button>
+  </div>
+ </section>
+
+ <section id="t-rep" hidden>
+  <h2>Report</h2>
+  <div class="two">
+   <label>From<input type="date" id="from"></label>
+   <label>To<input type="date" id="to"></label>
+   <label>Department<select id="rDept"></select></label>
+   <label>Show<select id="rSt"><option value="">Everyone</option><option value="1">Present</option><option value="0">Absent</option></select></label>
+  </div>
+  <div class="bar"><button class="btn main" type="button" id="csv">Export to Excel (CSV)</button></div>
+  <p class="note" id="rCount" role="status"></p>
+  <table id="tbl"><thead><tr><th>Full name</th><th>ID number</th><th>Department</th><th>Date</th><th>Status</th><th>Time in</th><th>Time out</th></tr></thead><tbody id="rep"></tbody></table>
+ </section>
+</main>
+
+<dialog id="pd" aria-labelledby="pTitle"><form id="pForm" novalidate>
+ <h2 id="pTitle">Add employee</h2>
+ <label>Full name<input id="pName" maxlength="80" autocomplete="off" autocapitalize="words"></label>
+ <label>ID number<input id="pId" maxlength="30" autocomplete="off" autocapitalize="characters"></label>
+ <label>Department<input id="pDept" maxlength="60" autocomplete="off" autocapitalize="words"></label>
+ <div class="sug" id="pSug"></div>
+ <div id="pHist" class="note"></div>
+ <p id="pErr" class="msg bad" role="alert"></p>
+ <div class="bar">
+  <button class="btn main" type="submit">Save</button>
+  <button class="btn" type="button" data-close="pd">Cancel</button>
+  <button class="btn danger" type="button" id="pDel">Delete</button>
+ </div>
+</form></dialog>
+
+<dialog id="td" aria-labelledby="tTitle"><form id="tForm" novalidate>
+ <h2 id="tTitle">Times</h2>
+ <p class="note">Both times are optional.</p>
+ <label>Time in<input id="tIn" type="time"></label>
+ <label>Time out<input id="tOut" type="time"></label>
+ <p id="tErr" class="msg bad" role="alert"></p>
+ <div class="bar">
+  <button class="btn main" type="submit">Save</button>
+  <button class="btn" type="button" data-close="td">Cancel</button>
+  <button class="btn" type="button" id="tClr">Remove times</button>
+ </div>
+</form></dialog>
+
+<dialog id="ud" aria-labelledby="uTitle">
+ <h2 id="uTitle">Check your list</h2>
+ <div id="uBody"></div>
+ <p id="uErr" class="msg bad" role="alert"></p>
+ <div class="bar">
+  <button class="btn main" type="button" id="uOk">Save to the app</button>
+  <button class="btn" type="button" data-close="ud" id="uNo">Cancel</button>
+ </div>
+</dialog>
+<script>
+(function(){
+'use strict';
+/* Storage
+   att2.emps      [{id, name, no (ID number), dept, active, moves:[{date,from,to}]}]   active:false = deleted, kept so old reports still show the name
+   att2.day.DATE  {employeeId: [department, present 1/0, timeIn, timeOut]}             saved when the first name is tapped on that date */
+var EK='att2.emps', DK='att2.day.', FULL='Not saved. The phone storage is full or blocked.';
+var $=function(id){return document.getElementById(id)};
+var emps=[], cur='', editEmp=null, timeFor=null, plan=null;
+
+// ---------- helpers ----------
+function p2(n){return (n<10?'0':'')+n}
+function dateStr(d){return d.getFullYear()+'-'+p2(d.getMonth()+1)+'-'+p2(d.getDate())}
+function now(){return dateStr(new Date())}
+function clean(s){return String(s==null?'':s).trim().replace(/\s+/g,' ')}
+function low(s){return clean(s).toLowerCase()}
+function same(a,b){return low(a)===low(b)}
+function idKey(s){return low(s).replace(/[^a-z0-9]/g,'')} // 63-123456 A 12 and 63123456A12 are the same ID
+function sameId(a,b){return !!idKey(a)&&idKey(a)===idKey(b)}
+function showDate(s){var a=s.split('-');return new Date(+a[0],a[1]-1,+a[2]).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'})}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function byName(a,b){return low(a.name)<low(b.name)?-1:low(a.name)>low(b.name)?1:0}
+function uniq(l){var s={};return l.filter(function(x){var k='k'+low(x);return s[k]?false:(s[k]=1)}).sort()}
+function el(tag,text,cls){var x=document.createElement(tag);if(text!=null)x.textContent=text;if(cls)x.className=cls;return x}
+function plural(n,w){return n+' '+w+(n===1?'':'s')}
+function active(){return emps.filter(function(e){return e.active})}
+function emp(id){return emps.filter(function(e){return e.id===id})[0]||null}
+function depts(){return uniq(active().map(function(e){return e.dept}))}
+function say(t,bad){$('eMsg').textContent=t;$('eMsg').className='msg'+(bad?' bad':'')}
+
+// ---------- storage ----------
+function load(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
+function put(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}
+function getDay(d){return load(DK+d)}
+function days(){var o=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k.indexOf(DK)===0)o.push(k.slice(DK.length))}return o.sort()}
+function saveEmps(next){if(!put(EK,next))return false;emps=next;syncToday();return true}
+// Today's saved list follows changes to employees. Earlier days are left as they were.
+function syncToday(){
+  var d=getDay(now());if(!d)return;
+  emps.forEach(function(e){
+    var r=d[e.id];
+    if(e.active){if(r)r[0]=e.dept;else d[e.id]=[e.dept,0]}
+    else if(r&&!r[1])delete d[e.id];
+  });
+  put(DK+now(),d);
+}
+try{localStorage.setItem('att2.test','1');localStorage.removeItem('att2.test')}catch(e){$('store').hidden=false}
+// Bring over anything saved by the first version of the app.
+(function(){
+  if(load(EK)){emps=load(EK);return}
+  var r=load('attendance.v1')||[],e=load('attendance.employees.v1')||[];if(!r.length&&!e.length)return;
+  e=e.map(function(x){return {id:x.id,name:x.name,no:x.no||'',dept:x.dept,active:x.active,moves:x.moves||[]}});
+  var by={};
+  r.forEach(function(x){
+    var m=e.filter(function(y){return x.emp?y.id===x.emp:same(y.name,x.name)&&same(y.dept,x.dept)})[0];
+    if(!m){m={id:uid(),name:x.name,no:'',dept:x.dept,active:true,moves:[]};e.push(m)}
+    var d=by[x.date]=by[x.date]||{},o=d[m.id];
+    d[m.id]=[x.dept,1,o&&o[2]<x.in?o[2]:x.in,x.out||(o&&o[3])||''];
+  });
+  var ok=Object.keys(by).every(function(k){return put(DK+k,by[k])})&&put(EK,e);
+  if(ok){emps=e;localStorage.removeItem('attendance.v1');localStorage.removeItem('attendance.employees.v1')}
+})();
+
+// ---------- sections ----------
+var tabs=document.querySelectorAll('[data-tab]');
+function go(t){
+  tabs.forEach(function(b){if(b.dataset.tab===t)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');$('t-'+b.dataset.tab).hidden=b.dataset.tab!==t});
+  say('');({emp:renderEmps,att:renderDay,rep:renderRep})[t]();window.scrollTo(0,0);
+}
+tabs.forEach(function(b){b.onclick=function(){go(b.dataset.tab)}});
+document.querySelectorAll('[data-close]').forEach(function(b){b.onclick=function(){$(b.dataset.close).close()}});
+$('goEmp').onclick=function(){go('emp')};
+function options(sel,list){var v=sel.value;sel.textContent='';[''].concat(list).forEach(function(d){var o=el('option',d||'All');o.value=d;sel.appendChild(o)});sel.value=v;if(sel.selectedIndex<0)sel.value=''}
+function arm(b,label,fn){b.reset=function(){b.armed=false;b.textContent=label};b.onclick=function(){if(!b.armed){b.armed=true;b.textContent='Tap again to '+label.toLowerCase();return}fn()};b.reset()}
+
+// ---------- employees ----------
+function renderEmps(){
+  var all=active(),q=low($('eq').value),list=all.filter(function(e){return (low(e.name)+' '+low(e.no)+' '+low(e.dept)).indexOf(q)>-1}).sort(byName),box=$('emps');
+  box.textContent='';$('eqL').hidden=!all.length;
+  list.slice(0,300).forEach(function(e){
+    var li=el('li',null,'emp'),d=el('div');d.appendChild(el('b',e.name));d.appendChild(el('small',e.no?'ID '+e.no:'ID number missing'));d.appendChild(el('small',e.dept));
+    var b=el('button','Edit','btn');b.type='button';b.setAttribute('aria-label','Edit '+e.name);b.onclick=function(){openEmp(e)};
+    li.appendChild(d);li.appendChild(b);box.appendChild(li);
+  });
+  $('eCount').textContent=!all.length?'No employees yet. Add them one by one or upload your list.':!list.length?'No match.':list.length>300?'Showing 300 of '+list.length+'. Search to find the rest.':plural(list.length,'employee');
+}
+function chips(){
+  var d=low($('pDept').value),box=$('pSug');box.textContent='';
+  depts().filter(function(x){return low(x)!==d}).slice(0,12).forEach(function(x){var b=el('button',x);b.type='button';b.onclick=function(){$('pDept').value=x;$('pErr').textContent='';chips()};box.appendChild(b)});
+}
+function openEmp(e){
+  editEmp=e||null;$('pErr').textContent='';$('pTitle').textContent=e?'Edit employee':'Add employee';$('pDel').reset();$('pDel').hidden=!e;
+  $('pName').value=e?e.name:'';$('pId').value=e?e.no:'';$('pDept').value=e?e.dept:'';
+  var h=$('pHist');h.textContent='';if(e)e.moves.slice().reverse().forEach(function(m){h.appendChild(el('div','Moved from '+m.from+' to '+m.to+' on '+showDate(m.date)))});
+  chips();$('pd').showModal();
+}
+function changed(e,v){var n=Object.assign({},e,v);if(!same(e.dept,v.dept))n.moves=e.moves.concat([{date:now(),from:e.dept,to:v.dept}]);return n}
+$('pForm').onsubmit=function(ev){
+  ev.preventDefault();
+  var v={name:clean($('pName').value),no:clean($('pId').value),dept:clean($('pDept').value),active:true},me=editEmp;
+  if(!v.name||!idKey(v.no)||!v.dept){$('pErr').textContent='Fill in the full name, ID number and department.';return}
+  var known=depts().filter(function(d){return same(d,v.dept)})[0];if(known&&!(me&&same(me.dept,v.dept)))v.dept=known;
+  var holder=emps.filter(function(e){return sameId(e.no,v.no)&&(!me||e.id!==me.id)}),busy=holder.filter(function(e){return e.active})[0];
+  if(busy){$('pErr').textContent='ID number '+v.no+' already belongs to '+busy.name+'.';return}
+  var target=me||holder[0]; // adding someone who was deleted earlier brings back their history
+  var next=target?emps.map(function(e){return e.id===target.id?changed(e,v):e}):emps.concat([Object.assign({id:uid(),moves:[]},v)]);
+  if(!saveEmps(next)){$('pErr').textContent=FULL;return}
+  $('pd').close();renderEmps();say(!me?v.name+' added.':!same(me.dept,v.dept)?v.name+' moved to '+v.dept+'.':v.name+' updated.');
+};
+$('pForm').oninput=function(){$('pErr').textContent=''};
+$('pDept').oninput=chips;
+arm($('pDel'),'Delete',function(){
+  var e=editEmp,used=days().some(function(d){var r=getDay(d)[e.id];return r&&(r[1]||d!==now())});
+  var next=used?emps.map(function(x){return x.id===e.id?Object.assign({},x,{active:false}):x}):emps.filter(function(x){return x.id!==e.id});
+  if(!used){var t=getDay(now());if(t&&t[e.id]){delete t[e.id];put(DK+now(),t)}}
+  if(!saveEmps(next)){$('pErr').textContent='Not deleted.';return}
+  $('pd').close();renderEmps();say(e.name+' deleted.'+(used?' Past attendance stays in the report.':''));
+});
+$('newEmp').onclick=function(){openEmp(null)};
+$('eq').oninput=renderEmps;
+
+// ---------- attendance ----------
+function dayRows(){
+  var d=getDay(cur),out=[];
+  if(d) emps.forEach(function(e){if(d[e.id])out.push({e:e,r:d[e.id]});else if(e.active)out.push({e:e,r:[e.dept,0],off:true})});
+  else active().forEach(function(e){out.push({e:e,r:[e.dept,0]})});
+  return out.sort(function(a,b){return (a.off?1:0)-(b.off?1:0)||byName(a.e,b.e)});
+}
+function times(r){return [r[2]&&'In '+r[2],r[3]&&'Out '+r[3]].filter(Boolean).join(', ')}
+function rowEl(x){
+  var on=!!x.r[1],li=el('li',null,'row'),b=el('button',null,'tap'),s=el('span');b.type='button';b.setAttribute('aria-pressed',on);b.dataset.id=x.e.id;
+  s.appendChild(el('b',x.e.name));s.appendChild(el('small',x.r[0]+(x.e.no?', ID '+x.e.no:'')));if(on&&times(x.r))s.appendChild(el('small',times(x.r)));
+  b.appendChild(s);b.appendChild(el('span',on?'Present':x.off?'Not listed':'Absent','st'));b.onclick=function(){toggle(x.e.id)};li.appendChild(b);
+  if(on){var t=el('button','Times','btn');t.type='button';t.setAttribute('aria-label','Times for '+x.e.name+' (optional)');t.onclick=function(){openTimes(x.e.id)};li.appendChild(t)}
+  return li;
+}
+function renderDay(){
+  var any=active().length||days().length;$('none').hidden=!!any;$('sheet').hidden=!any;
+  var all=dayRows();options($('aDept'),uniq(all.map(function(x){return x.r[0]})));
+  var d=$('aDept').value,q=low($('aq').value),inD=all.filter(function(x){return !d||same(x.r[0],d)}),list=inD.filter(function(x){return (low(x.e.name)+' '+low(x.e.no)).indexOf(q)>-1});
+  var P=inD.filter(function(x){return x.r[1]}).length;$('nP').textContent=P;$('nA').textContent=inD.filter(function(x){return !x.r[1]&&!x.off}).length;
+  var box=$('rows');box.textContent='';list.forEach(function(x){box.appendChild(rowEl(x))});
+  $('aMsg').className='note';$('aMsg').textContent=!list.length?'No match.':getDay(cur)?'':'Nothing saved for this day yet. It is saved when you tap the first name.';
+  $('clr').hidden=!getDay(cur);$('clr').reset();
+}
+function aFail(){$('aMsg').textContent=FULL;$('aMsg').className='msg bad'}
+function toggle(id){
+  var d=getDay(cur),e=emp(id);
+  if(!d){d={};active().forEach(function(x){d[x.id]=[x.dept,0]})} // first tap of the day: everyone else is recorded absent
+  if(!d[id])d[id]=[e.dept,0];
+  d[id][1]=d[id][1]?0:1; // times are kept in case of a wrong tap
+  if(!put(DK+cur,d)){aFail();return}
+  renderDay();var b=$('rows').querySelector('[data-id="'+id+'"]');if(b)b.focus({preventScroll:true});
+}
+function openTimes(id){
+  timeFor=id;var r=getDay(cur)[id];$('tTitle').textContent=emp(id).name;$('tIn').value=r[2]||'';$('tOut').value=r[3]||'';$('tErr').textContent='';$('td').showModal();
+}
+function setTimes(a,b){
+  var d=getDay(cur);d[timeFor]=[d[timeFor][0],1].concat(a||b?[a,b]:[]);
+  if(!put(DK+cur,d)){$('tErr').textContent=FULL;return}
+  $('td').close();renderDay();
+}
+$('tForm').onsubmit=function(ev){ev.preventDefault();setTimes($('tIn').value.slice(0,5),$('tOut').value.slice(0,5))};
+$('tClr').onclick=function(){setTimes('','')};
+arm($('clr'),'Clear this day',function(){localStorage.removeItem(DK+cur);renderDay()});
+$('day').onchange=function(){var t=now();if(!this.value||this.value>t)this.value=t;cur=this.value;$('aDept').value='';renderDay()};
+$('aDept').onchange=$('aq').oninput=renderDay;
+
+// ---------- report ----------
+function repAll(){
+  var a=$('from').value,b=$('to').value,out=[];
+  days().filter(function(d){return (!a||d>=a)&&(!b||d<=b)}).reverse().forEach(function(d){
+    var s=getDay(d)||{},day=[];emps.forEach(function(e){if(s[e.id])day.push({name:e.name,no:e.no,dept:s[e.id][0],date:d,on:s[e.id][1],a:s[e.id][1]&&s[e.id][2]||'',b:s[e.id][1]&&s[e.id][3]||''})});
+    out=out.concat(day.sort(byName));
+  });return out;
+}
+function repRows(all){var d=$('rDept').value,s=$('rSt').value;return all.filter(function(r){return (!d||same(r.dept,d))&&(s===''||String(r.on)===s)})}
+function renderRep(){
+  var all=repAll();options($('rDept'),uniq(all.map(function(r){return r.dept})));
+  var list=repRows(all),body=$('rep');body.textContent='';
+  list.slice(0,300).forEach(function(r){
+    var tr=el('tr');function c(t,k,l){var x=el('td',t,k);if(l)x.setAttribute('data-l',l);tr.appendChild(x)}
+    c(r.name,'n');c(r.no,'f','ID');c(r.dept,'f');c(showDate(r.date),'f');c(r.on?'Present':'Absent','s'+(r.on?' p':''));c(r.a,'t','In');c(r.b,'t','Out');body.appendChild(tr);
+  });
+  var P=list.filter(function(r){return r.on}).length,n=uniq(list.map(function(r){return r.date})).length;
+  $('tbl').hidden=!list.length;
+  $('rCount').textContent=!list.length?'No attendance saved for this choice.':P+' present, '+(list.length-P)+' absent over '+plural(n,'day')+'.'+(list.length>300?' Showing the first 300 lines. The export has them all.':'');
+}
+$('from').onchange=$('to').onchange=$('rDept').onchange=$('rSt').onchange=renderRep;
+
+// ---------- upload ----------
+function parseCsv(t){
+  t=t.replace(/^\ufeff/,'');var line=t.split(/\r?\n/,1)[0],sep=[',',';','\t'].sort(function(a,b){return line.split(b).length-line.split(a).length})[0];
+  var rows=[],row=[],c='',q=false;
+  for(var i=0;i<t.length;i++){var x=t[i];
+    if(q){if(x==='"'){if(t[i+1]==='"'){c+='"';i++}else q=false}else c+=x}
+    else if(x==='"'&&!c)q=true;
+    else if(x===sep){row.push(c);c=''}
+    else if(x==='\n'||x==='\r'){if(x==='\r'&&t[i+1]==='\n')i++;row.push(c);rows.push(row);row=[];c=''}
+    else c+=x}
+  row.push(c);rows.push(row);return rows;
+}
+function text(buf){try{return new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){return new TextDecoder('windows-1252').decode(buf)}}
+// An .xlsx file is a zip of XML files. This reads the first sheet.
+async function parseXlsx(buf){
+  var v=new DataView(buf),n=v.byteLength,i=n-22;while(i>=0&&v.getUint32(i,true)!==0x06054b50)i--;if(i<0)throw Error('zip');
+  var files={},at=v.getUint32(i+16,true),cnt=v.getUint16(i+10,true);
+  for(;cnt--;){var nl=v.getUint16(at+28,true);files[new TextDecoder().decode(new Uint8Array(buf,at+46,nl))]={m:v.getUint16(at+10,true),size:v.getUint32(at+20,true),off:v.getUint32(at+42,true)};at+=46+nl+v.getUint16(at+30,true)+v.getUint16(at+32,true)}
+  async function xml(name){
+    var f=files[name];if(!f)return null;
+    var s=f.off+30+v.getUint16(f.off+26,true)+v.getUint16(f.off+28,true),b=new Blob([new Uint8Array(buf,s,f.size)]);
+    var t=f.m===0?await b.text():await new Response(b.stream().pipeThrough(new DecompressionStream('deflate-raw'))).text();
+    return new DOMParser().parseFromString(t,'application/xml');
+  }
+  function tags(x,t){return Array.prototype.slice.call(x.getElementsByTagNameNS('*',t))}
+  function words(x){return tags(x,'t').filter(function(t){return t.parentNode.localName!=='rPh'}).map(function(t){return t.textContent}).join('')}
+  var sheet=tags(await xml('xl/workbook.xml'),'sheet')[0],rid=Array.prototype.slice.call(sheet.attributes).filter(function(a){return a.localName==='id'})[0].value;
+  var rel=tags(await xml('xl/_rels/workbook.xml.rels'),'Relationship').filter(function(r){return r.getAttribute('Id')===rid})[0].getAttribute('Target');
+  var sx=await xml('xl/sharedStrings.xml'),str=sx?tags(sx,'si').map(words):[];
+  var doc=await xml(rel[0]==='/'?rel.slice(1):'xl/'+rel);
+  return tags(doc,'row').map(function(r){var out=[];tags(r,'c').forEach(function(c,k){
+    var ref=(c.getAttribute('r')||'').replace(/\d/g,''),col=ref?ref.split('').reduce(function(a,l){return a*26+l.charCodeAt(0)-64},0)-1:k,t=c.getAttribute('t'),val=tags(c,'v')[0];
+    out[col]=t==='s'?str[+val.textContent]:t==='inlineStr'?words(c):val?(!t||t==='n'?String(Number(val.textContent)):val.textContent):''});
+    for(var j=0;j<out.length;j++)if(out[j]==null)out[j]='';return out});
+}
+function people(rows){
+  rows=rows.map(function(r){return r.map(function(c){return clean(c).replace(/^="(.*)"$/,'$1').replace(/^'(?=[=+\-@])/,'')})}).filter(function(r){return r.some(Boolean)});
+  if(!rows.length) return {error:'That file is empty.'};
+  var H={full:/^(full ?names?|names?|employees?|(employee|staff) (full )?names?|name and surname|name surname)$/,first:/^(first ?names?|forenames?|given names?)$/,last:/^(surnames?|last ?names?|family names?)$/,dept:/^((current )?(dept|departments?)|section|division)( name)?$/,no:/^(national )?(id|i d|identity|identification)( (no|nos|number|numbers|card number))?$/,alt:/^(employee|emp|staff|ec|payroll|works|clock) ?(id )?(no|number|id|code)$/},hd=null,start=0;
+  for(var i=0;i<Math.min(10,rows.length)&&!hd;i++){
+    var h={};rows[i].forEach(function(c,k){var w=c.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();for(var key in H)if(h[key]===undefined&&H[key].test(w)){h[key]=k;break}});
+    if(h.no===undefined)h.no=h.alt;
+    if(h.dept!==undefined&&h.no!==undefined&&(h.full!==undefined||h.last!==undefined||h.first!==undefined)){hd=h;start=i+1}
+  }
+  if(!hd) return {error:'I could not find the headings. The top row needs Full name, ID number and Department. Add any that are missing and upload the file again.'};
+  var list=[],skip=[];
+  rows.slice(start).forEach(function(r){
+    var g=function(k){return hd[k]===undefined?'':r[hd[k]]||''},given=hd.first!==undefined?g('first'):g('full');
+    var p={name:hd.last!==undefined?clean(given+' '+g('last')):(g('full')||given),dept:g('dept'),no:g('no')},miss=[!p.name&&'name',!idKey(p.no)&&'ID number',!p.dept&&'department'].filter(Boolean);
+    if(miss.length){skip.push((p.name||p.no||'A row')+': no '+miss.join(' or '));return}
+    if(/^\d(\.\d+)?e\+\d+$/i.test(p.no)){skip.push(p.name+': Excel shortened the ID number to '+p.no+'. Upload the .xlsx file instead of CSV');return}
+    if(list.some(function(x){return sameId(x.no,p.no)})){skip.push(p.name+': ID number '+p.no+' is used twice');return}
+    list.push(p);
+  });
+  return {list:list,skip:skip};
+}
+// People are matched by ID number. Someone saved without one is matched by name.
+function makePlan(p){
+  var next=emps.slice(),names={},add=[],move=[],fix=[],kept=0;depts().forEach(function(d){names[low(d)]=d});
+  p.list.forEach(function(x){
+    var d=names[low(x.dept)]||(names[low(x.dept)]=x.dept),v={name:x.name,no:x.no,dept:d,active:true};
+    var e=next.filter(function(y){return sameId(y.no,x.no)})[0];
+    if(!e){var m=next.filter(function(y){return y.active&&!idKey(y.no)&&same(y.name,x.name)});if(m.length===1)e=m[0]}
+    if(!e){next.push(Object.assign({id:uid(),moves:[]},v));add.push(x.name+', '+d);return}
+    if(!e.active)add.push(x.name+', '+d);
+    else if(!same(e.dept,d))move.push(x.name+': '+e.dept+' to '+d);
+    else if(e.name!==v.name||e.no!==v.no)fix.push(e.name===v.name?v.name+': ID number '+v.no:e.name+' is now '+v.name);
+    else kept++;
+    if(same(e.dept,d))v.dept=e.dept;
+    next=next.map(function(y){return y.id===e.id?changed(y,v):y});
+  });
+  return {emps:next,add:add,move:move,fix:fix,kept:kept,skip:p.skip};
+}
+function block(n,title,items){
+  if(!n)return;var b=$('uBody');b.appendChild(el('b',title));var u=el('ul');(items||[]).slice(0,8).forEach(function(i){u.appendChild(el('li',i))});
+  if(items&&items.length>8)u.appendChild(el('li','and '+(items.length-8)+' more'));b.appendChild(u);
+}
+$('upl').onclick=function(){say('');$('file').value='';$('file').click()};
+$('file').onchange=async function(){
+  var f=this.files[0],rows;if(!f)return;
+  try{
+    var buf=await f.arrayBuffer(),g=new Uint8Array(buf.slice(0,4));
+    if(g[0]===0x50&&g[1]===0x4b) rows=await parseXlsx(buf);
+    else if(g[0]===0xd0&&g[1]===0xcf){say('This is an older or password-protected Excel file. In Excel, save it as .xlsx without a password, then upload it again.',1);return}
+    else if(g[0]===0x25&&g[1]===0x50){say('That is a PDF. Upload an Excel (.xlsx) or CSV file.',1);return}
+    else rows=parseCsv(text(buf));
+  }catch(e){say('That file could not be read. Save the list again as .xlsx and upload it.',1);return}
+  var p=people(rows);if(p.error){say(p.error,1);return}
+  plan=makePlan(p);$('uBody').textContent='';$('uErr').textContent='';
+  block(plan.add.length,plural(plan.add.length,'new employee'),plan.add);
+  block(plan.move.length,plural(plan.move.length,'department change'),plan.move);
+  block(plan.fix.length,plural(plan.fix.length,'correction'),plan.fix);
+  block(plan.kept,plan.kept+' already in the app, no change');
+  block(plan.skip.length,plural(plan.skip.length,'row')+' left out',plan.skip);
+  var any=plan.add.length+plan.move.length+plan.fix.length;if(!any)$('uBody').appendChild(el('p','There is nothing new to save.'));
+  $('uOk').hidden=!any;$('uNo').textContent=any?'Cancel':'Close';$('ud').showModal();
+};
+$('uOk').onclick=function(){if(!saveEmps(plan.emps)){$('uErr').textContent=FULL;return}$('ud').close();renderEmps();say('Employee list saved.')};
+
+// ---------- export ----------
+function q(s){s=String(s);if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+// Excel turns long numbers into 6.3E+12; ="..." keeps an all-digit ID exactly as typed
+function idCell(s){return /^\d{12,}$|^0\d+$/.test(s)?'"=""'+s+'"""':q(s)}
+function send(file,head,rows,idCol){
+  var out='\ufeff'+[head.map(q).join(',')].concat(rows.map(function(a){return a.map(function(c,i){return i===idCol?idCell(c):q(c)}).join(',')})).join('\r\n');
+  if(window.Android&&window.Android.saveCsv){window.Android.saveCsv(file,out);return}
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/csv'}));a.download=file;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},5000);
+}
+$('csv').onclick=function(){
+  var l=repRows(repAll());if(!l.length)return;
+  send('attendance_'+($('from').value||'start')+'_to_'+($('to').value||now())+'.csv',['Full name','ID number','Department','Date','Status','Time in','Time out'],l.map(function(r){return [r.name,r.no,r.dept,r.date,r.on?'Present':'Absent',r.a,r.b]}),1);
+};
+$('expEmp').onclick=function(){send('employees_'+now()+'.csv',['Full name','ID number','Department'],active().sort(byName).map(function(e){return [e.name,e.no,e.dept]}),1)};
+
+// ---------- start ----------
+function tick(){
+  var t=now();if(t===tick.d)return;
+  var first=!tick.d,was=tick.d;tick.d=t;$('today').textContent=new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',year:'numeric'});$('day').max=t;
+  if(first||cur===was){cur=t;$('day').value=t}
+  if(first||($('from').value===was&&$('to').value===was)){$('from').value=t;$('to').value=t}
+  if(!first){if(!$('t-att').hidden)renderDay();if(!$('t-rep').hidden)renderRep()}
+}
+tick();go(active().length?'att':'emp');setInterval(tick,5000);
+})();
+</script>
+</body>
+</html>

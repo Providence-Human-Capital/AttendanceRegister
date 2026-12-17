@@ -1,0 +1,27 @@
+plugins { id "com.android.application" }
+
+android {
+    namespace "com.attendance.register"
+    compileSdk 35
+    defaultConfig {
+        applicationId "com.attendance.register"
+        minSdk 24
+        targetSdk 35
+        // Goes up with every GitHub build, so phones accept each new version
+        versionCode((System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger())
+        versionName "1.0"
+    }
+    signingConfigs {
+        // One fixed key: updates install over the old app and keep its records
+        debug {
+            storeFile file("app-signing.keystore")
+            storePassword "android"
+            keyAlias "attendance"
+            keyPassword "android"
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
